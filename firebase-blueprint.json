@@ -1,0 +1,330 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Registered THUMBCRAFT studio client profile",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "mobile": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "authMode": {
+          "type": "string",
+          "enum": ["google", "mobile"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "mobile", "email", "authMode", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Bilingual English and Hindi client order update notification",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "titleEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "titleHi": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "bodyEn": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "bodyHi": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "orderId", "titleEn", "titleHi", "bodyEn", "bodyHi", "read", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Custom thumbnail order with 30-second quote workflow and owner status tracking",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "ratio": {
+          "type": "string",
+          "enum": ["16:9 — YouTube", "9:16 — Shorts / Reels", "1:1 — Square"]
+        },
+        "referenceImageUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24
+        },
+        "contact": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "extraNotes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Awaiting owner quote",
+            "Quote sent",
+            "Price accepted • Work pending",
+            "In Progress",
+            "Completed",
+            "Cancelled by client",
+            "On Hold"
+          ]
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["Waiting", "Yes", "No"]
+        },
+        "payment": {
+          "type": "string",
+          "enum": ["Not due", "Pending", "QR Sent", "Successful"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "deliveryHours": {
+          "type": "number"
+        },
+        "quoteDeadlineMs": {
+          "type": "number"
+        },
+        "statusNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "ownerNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "clientUid",
+        "clientName",
+        "title",
+        "description",
+        "ratio",
+        "referenceImageUrl",
+        "whatsapp",
+        "contact",
+        "extraNotes",
+        "status",
+        "decision",
+        "payment",
+        "price",
+        "deliveryHours",
+        "quoteDeadlineMs",
+        "statusNote",
+        "ownerNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PortfolioSample": {
+      "title": "PortfolioSample",
+      "description": "Featured thumbnail gallery sample card",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "gradient": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "title", "imageUrl", "gradient", "category", "isPublic", "createdAt"]
+    },
+    "StudioPublicConfig": {
+      "title": "StudioPublicConfig",
+      "description": "Default fallback pricing, delivery time, and Android APK release configuration",
+      "type": "object",
+      "properties": {
+        "defaultPrice": {
+          "type": "number"
+        },
+        "defaultDeliveryHours": {
+          "type": "number"
+        },
+        "apkDownloadUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "apkVersion": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "apkFileSize": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["defaultPrice", "defaultDeliveryHours", "updatedAt"]
+    },
+    "StudioContacts": {
+      "title": "StudioContacts",
+      "description": "Studio owner WhatsApp and customer support contact endpoints",
+      "type": "object",
+      "properties": {
+        "ownerWhatsapp": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "ownerEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "supportWhatsapp": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "supportEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerWhatsapp", "ownerEmail", "supportWhatsapp", "supportEmail", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Client user profile documents strictly scoped to owning user or admin"
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Bilingual notifications scoped to each client user"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Thumbnail orders with owner quote and client approval state transitions"
+    },
+    "/portfolio/{sampleId}": {
+      "schema": { "$ref": "#/entities/PortfolioSample" },
+      "description": "Publicly visible featured thumbnail portfolio samples managed by admins"
+    },
+    "/studioConfig/{configId}": {
+      "schema": { "$ref": "#/entities/StudioPublicConfig" },
+      "description": "Default fallback price and delivery hours (document id: public)"
+    },
+    "/studioContacts/{contactId}": {
+      "schema": { "$ref": "#/entities/StudioContacts" },
+      "description": "Studio owner and support contact details (document id: support)"
+    }
+  }
+}

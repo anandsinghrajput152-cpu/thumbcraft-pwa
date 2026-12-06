@@ -1,0 +1,292 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny all paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'anandsinghrajput152@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Blueprints
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'mobile', 'email', 'authMode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'mobile', 'email', 'authMode', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.mobile is string && data.mobile.size() <= 20
+        && data.email is string && data.email.size() <= 120
+        && data.authMode in ['google', 'mobile']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'userId', 'orderId', 'titleEn', 'titleHi', 'bodyEn', 'bodyHi', 'read', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'orderId', 'titleEn', 'titleHi', 'bodyEn', 'bodyHi', 'read', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.orderId is string && data.orderId.size() <= 32
+        && data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 140
+        && data.titleHi is string && data.titleHi.size() >= 1 && data.titleHi.size() <= 180
+        && data.bodyEn is string && data.bodyEn.size() <= 400
+        && data.bodyHi is string && data.bodyHi.size() <= 500
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'id', 'clientUid', 'clientName', 'title', 'description', 'ratio',
+          'referenceImageUrl', 'whatsapp', 'contact', 'extraNotes', 'status',
+          'decision', 'payment', 'price', 'deliveryHours', 'quoteDeadlineMs',
+          'statusNote', 'ownerNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'clientUid', 'clientName', 'title', 'description', 'ratio',
+          'referenceImageUrl', 'whatsapp', 'contact', 'extraNotes', 'status',
+          'decision', 'payment', 'price', 'deliveryHours', 'quoteDeadlineMs',
+          'statusNote', 'ownerNote', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id.size() <= 32
+        && isValidId(data.clientUid)
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.description is string && data.description.size() <= 1200
+        && data.ratio in ['16:9 — YouTube', '9:16 — Shorts / Reels', '1:1 — Square']
+        && data.referenceImageUrl is string && data.referenceImageUrl.size() <= 200000
+        && data.whatsapp is string && data.whatsapp.size() >= 6 && data.whatsapp.size() <= 24
+        && data.contact is string && data.contact.size() >= 3 && data.contact.size() <= 120
+        && data.extraNotes is string && data.extraNotes.size() <= 1000
+        && data.status in [
+          'Awaiting owner quote',
+          'Quote sent',
+          'Price accepted • Work pending',
+          'In Progress',
+          'Completed',
+          'Cancelled by client',
+          'On Hold'
+        ]
+        && data.decision in ['Waiting', 'Yes', 'No']
+        && data.payment in ['Not due', 'Pending', 'QR Sent', 'Successful']
+        && (data.price is int || data.price is float) && data.price >= 0 && data.price <= 100000
+        && (data.deliveryHours is int || data.deliveryHours is float) && data.deliveryHours >= 0 && data.deliveryHours <= 720
+        && (data.quoteDeadlineMs is int || data.quoteDeadlineMs is float) && data.quoteDeadlineMs >= 0
+        && data.statusNote is string && data.statusNote.size() <= 300
+        && data.ownerNote is string && data.ownerNote.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPortfolioSample(data) {
+      return data.keys().hasAll(['id', 'title', 'imageUrl', 'gradient', 'category', 'isPublic', 'createdAt'])
+        && data.keys().hasOnly(['id', 'title', 'imageUrl', 'gradient', 'category', 'isPublic', 'createdAt'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.imageUrl is string && data.imageUrl.size() <= 200000
+        && data.gradient is string && data.gradient.size() <= 160
+        && data.category is string && data.category.size() <= 40
+        && data.isPublic is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStudioPublicConfig(data) {
+      return data.keys().hasAll(['defaultPrice', 'defaultDeliveryHours', 'updatedAt'])
+        && data.keys().hasOnly(['defaultPrice', 'defaultDeliveryHours', 'apkDownloadUrl', 'apkVersion', 'apkFileSize', 'updatedAt'])
+        && (data.defaultPrice is int || data.defaultPrice is float) && data.defaultPrice >= 1 && data.defaultPrice <= 100000
+        && (data.defaultDeliveryHours is int || data.defaultDeliveryHours is float) && data.defaultDeliveryHours >= 1 && data.defaultDeliveryHours <= 720
+        && (!('apkDownloadUrl' in data) || (data.apkDownloadUrl is string && data.apkDownloadUrl.size() <= 500))
+        && (!('apkVersion' in data) || (data.apkVersion is string && data.apkVersion.size() <= 32))
+        && (!('apkFileSize' in data) || (data.apkFileSize is string && data.apkFileSize.size() <= 32))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudioContacts(data) {
+      return data.keys().hasAll(['ownerWhatsapp', 'ownerEmail', 'supportWhatsapp', 'supportEmail', 'updatedAt'])
+        && data.keys().hasOnly(['ownerWhatsapp', 'ownerEmail', 'supportWhatsapp', 'supportEmail', 'updatedAt'])
+        && data.ownerWhatsapp is string && data.ownerWhatsapp.size() <= 24
+        && data.ownerEmail is string && data.ownerEmail.size() <= 120
+        && data.supportWhatsapp is string && data.supportWhatsapp.size() <= 24
+        && data.supportEmail is string && data.supportEmail.size() <= 120
+        && data.updatedAt is timestamp;
+    }
+
+    // Admins collection (read-only by self/admin, no client writes)
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Connection check document
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if false;
+    }
+
+    // Client Profiles & Notifications
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId)
+        && isValidUser(incoming())
+        && (isOwner(userId) || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
+      allow delete: if false;
+
+      match /notifications/{notificationId} {
+        allow get: if isValidId(userId) && isValidId(notificationId)
+          && (isOwner(userId) || isAdmin())
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isSignedIn() && (isOwner(userId) || isAdmin())
+          && resource.data.userId == userId;
+        allow create: if isVerified() && isValidId(userId) && isValidId(notificationId)
+          && (isOwner(userId) || isAdmin())
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidNotification(incoming())
+          && incoming().id == notificationId
+          && incoming().userId == userId
+          && incoming().createdAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && isValidId(notificationId)
+          && (isOwner(userId) || isAdmin())
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidNotification(incoming())
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(notificationId)
+          && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Orders collection
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn()
+        && (existing().clientUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.clientUid == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().id == orderId
+        && incoming().clientUid == request.auth.uid
+        && incoming().status == 'Awaiting owner quote'
+        && incoming().decision == 'Waiting'
+        && incoming().payment == 'Not due'
+        && incoming().price == 0
+        && incoming().deliveryHours == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().id == existing().id
+        && incoming().clientUid == existing().clientUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().clientUid == request.auth.uid
+            && existing().status != 'Completed'
+            && existing().status != 'Cancelled by client'
+            && (
+              (
+                existing().status == 'Awaiting owner quote'
+                && incoming().status == 'Quote sent'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['price', 'deliveryHours', 'status', 'statusNote', 'updatedAt'])
+              ) ||
+              (
+                existing().status == 'Quote sent'
+                && incoming().decision in ['Yes', 'No']
+                && incoming().status in ['Price accepted • Work pending', 'Cancelled by client']
+                && incoming().diff(existing()).affectedKeys().hasOnly(['decision', 'status', 'statusNote', 'updatedAt'])
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // Featured Portfolio Samples (no PII)
+    match /portfolio/{sampleId} {
+      allow get: if isValidId(sampleId) && isSignedIn() && existing().isPublic == true;
+      allow list: if isSignedIn() && resource.data.isPublic == true;
+      allow create: if isAdmin() && isValidId(sampleId)
+        && isValidPortfolioSample(incoming())
+        && incoming().id == sampleId
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(sampleId)
+        && isValidPortfolioSample(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'imageUrl', 'gradient', 'category', 'isPublic']);
+      allow delete: if isAdmin() && isValidId(sampleId);
+    }
+
+    // Studio Fallback Pricing Config (no PII)
+    match /studioConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'public' && isSignedIn();
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(configId) && configId == 'public'
+        && isValidStudioPublicConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(configId) && configId == 'public'
+        && isValidStudioPublicConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['defaultPrice', 'defaultDeliveryHours', 'apkDownloadUrl', 'apkVersion', 'apkFileSize', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Studio Contact Settings (restricted to verified users & admins)
+    match /studioContacts/{contactId} {
+      allow get: if isValidId(contactId) && contactId == 'support' && isVerified();
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(contactId) && contactId == 'support'
+        && isValidStudioContacts(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(contactId) && contactId == 'support'
+        && isValidStudioContacts(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['ownerWhatsapp', 'ownerEmail', 'supportWhatsapp', 'supportEmail', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}
